@@ -10,7 +10,7 @@
   <script>
     // Keep the player inside the museum.
     AFRAME.registerComponent('museum-boundary', {
-      tick: function () {
+      tock: function () {
         const p = this.el.object3D.position;
         p.x = Math.max(-14.1, Math.min(14.1, p.x));
         p.z = Math.max(-14.1, Math.min(14.1, p.z));
