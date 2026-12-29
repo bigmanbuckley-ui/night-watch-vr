@@ -8,9 +8,15 @@
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
   <script>
-  </script>
-    // Keep the player inside the museum.
-    AFRAME.registerComponent('museum-boundary', {
+  // Keep the player inside the museum.
+  AFRAME.registerComponent('museum-boundary', {
+    tock: function () {
+      const p = this.el.object3D.position;
+      p.x = Math.max(-14.1, Math.min(14.1, p.x));
+      p.z = Math.max(-14.1, Math.min(14.1, p.z));
+    }
+  });
+</script>
       tock: function () {
         const p = this.el.object3D.position;
         p.x = Math.max(-14.1, Math.min(14.1, p.x));
