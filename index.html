@@ -4,14 +4,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Night Watch VR</title>
+  <title>NIGHT WATCH VR</title>
+
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
 
   <script>
+    // Keep the moving camera inside the museum.
     AFRAME.registerComponent('museum-boundary', {
-      tick: function () {
+      tock: function () {
         const p = this.el.object3D.position;
-        const limit = 13.5;
+        const limit = 14.1;
+
         p.x = Math.max(-limit, Math.min(limit, p.x));
         p.z = Math.max(-limit, Math.min(limit, p.z));
       }
@@ -19,109 +22,536 @@
   </script>
 
   <style>
-    body { margin: 0; }
-    #instructions {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 10;
-      color: white;
-      background: rgba(0,0,0,.75);
-      padding: 10px 14px;
-      border-radius: 8px;
+    body {
+      margin: 0;
+      overflow: hidden;
       font-family: Arial, sans-serif;
+      background: #080d18;
+    }
+
+    #hud {
+      display: none;
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 5;
+      color: white;
+      background: rgba(7, 13, 25, .88);
+      border: 1px solid #61718c;
+      border-radius: 12px;
+      padding: 14px 18px;
+      min-width: 190px;
       pointer-events: none;
+    }
+
+    #hud h2 {
+      margin: 0 0 9px;
+      color: #e8bc69;
+      letter-spacing: 2px;
+      font-size: 19px;
+    }
+
+    #hud p {
+      margin: 6px 0;
+      font-size: 14px;
+    }
+
+    #timer {
+      color: #ffd36e;
+      font-weight: bold;
+    }
+
+    #prompt {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      transform: translateX(-50%);
+      z-index: 5;
+      color: white;
+      background: rgba(7, 13, 25, .85);
+      border: 1px solid #7185a6;
+      padding: 11px 18px;
+      border-radius: 10px;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    #toast {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 8;
+      color: #ffe3a2;
+      font-weight: bold;
+      font-size: 18px;
+      text-align: center;
+      text-shadow: 0 2px 5px black;
+      pointer-events: none;
+    }
+
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 7, 15, .88);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #panel {
+      width: min(440px, 90vw);
+      background: #111b2b;
+      border: 1px solid #9c793e;
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 0 35px rgba(36, 95, 160, .25);
+    }
+
+    #panel h1 {
+      color: #e9bd70;
+      letter-spacing: 5px;
+      margin: 0 0 8px;
+    }
+
+    #panel p {
+      color: #d0d9e8;
+      line-height: 1.5;
+    }
+
+    #start-button {
+      margin-top: 12px;
+      padding: 14px 28px;
+      color: #111827;
+      background: #e9bd70;
+      border: none;
+      border-radius: 9px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    #start-button:hover {
+      background: #ffda91;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
 
 <body>
-  <div id="instructions">
-    NIGHT WATCH<br>
-    Explore the museum<br>
-    Desktop: WASD + mouse<br>
-    VR: Use your headset controls
+
+  <div id="hud">
+    <h2>NIGHT WATCH</h2>
+    <p>Treasure: <span id="collected">0</span> / 3</p>
+    <p>Time: <span id="timer">3:00</span></p>
+    <p id="objective">Find the three treasures.</p>
+  </div>
+
+  <div id="prompt">WASD to move · Mouse to look · E to collect</div>
+  <div id="toast"></div>
+
+  <div id="start-screen">
+    <div id="panel">
+      <h1>NIGHT WATCH</h1>
+      <p id="intro">
+        A museum heist begins now.<br>
+        Find all three treasures and return to the entrance before time runs out.
+      </p>
+      <p>
+        <strong>Controls</strong><br>
+        WASD — Move<br>
+        Mouse — Look around<br>
+        E — Collect a treasure
+      </p>
+      <button id="start-button">START HEIST</button>
+    </div>
   </div>
 
   <a-scene
-    background="color: #101522"
+    background="color: #080e19"
     renderer="antialias: true; colorManagement: true"
     vr-mode-ui="enabled: true">
 
-    <a-assets>
-      <a-mixin id="gold" material="color: #d6a844; metalness: 0.65; roughness: 0.28"></a-mixin>
-    </a-assets>
+    <!-- Lighting -->
+    <a-entity light="type: ambient; color: #8c9fbe; intensity: 0.65"></a-entity>
+
+    <a-entity
+      light="type: directional; color: #fff0ce; intensity: 1.15"
+      position="-5 10 5">
+    </a-entity>
+
+    <a-entity
+      light="type: point; color: #438bff; intensity: 2.0; distance: 24"
+      position="0 3 -5">
+    </a-entity>
+
+    <a-entity
+      light="type: point; color: #f2b85c; intensity: 1.5; distance: 20"
+      position="0 3 9">
+    </a-entity>
+
+    <a-entity
+      light="type: point; color: #8b55ff; intensity: 1.6; distance: 18"
+      position="-9 3 -9">
+    </a-entity>
 
     <!-- Floor -->
-    <a-plane rotation="-90 0 0" width="30" height="30"
-      color="#343943" roughness="0.85"></a-plane>
+    <a-plane
+      rotation="-90 0 0"
+      width="30"
+      height="30"
+      material="color: #202b3b; roughness: 0.8">
+    </a-plane>
+
+    <!-- Floor decoration -->
+    <a-box position="0 0.025 -7" width="29" height="0.035" depth="0.08"
+      color="#88704b"></a-box>
+    <a-box position="0 0.025 3" width="29" height="0.035" depth="0.08"
+      color="#88704b"></a-box>
+    <a-box position="-7 0.025 0" width="0.08" height="0.035" depth="29"
+      color="#88704b"></a-box>
+    <a-box position="7 0.025 0" width="0.08" height="0.035" depth="29"
+      color="#88704b"></a-box>
 
     <!-- Outer walls -->
-    <a-box position="0 2 -15" width="30" height="4" depth=".5"
-      color="#252d3a"></a-box>
-    <a-box position="-15 2 0" width=".5" height="4" depth="30"
-      color="#252d3a"></a-box>
-    <a-box position="15 2 0" width=".5" height="4" depth="30"
-      color="#252d3a"></a-box>
+    <a-box position="0 2 -15" width="30" height="4" depth="0.5"
+      color="#202b3b"></a-box>
 
-    <!-- Front wall with entrance -->
-    <a-box position="-10 2 15" width="10" height="4" depth=".5"
-      color="#252d3a"></a-box>
-    <a-box position="10 2 15" width="10" height="4" depth=".5"
-      color="#252d3a"></a-box>
-    <a-box position="0 3.25 15" width="10" height="1.5" depth=".5"
-      color="#252d3a"></a-box>
+    <a-box position="-15 2 0" width="0.5" height="4" depth="30"
+      color="#202b3b"></a-box>
+
+    <a-box position="15 2 0" width="0.5" height="4" depth="30"
+      color="#202b3b"></a-box>
+
+    <!-- Front entrance opening -->
+    <a-box position="-8.75 2 15" width="12.5" height="4" depth="0.5"
+      color="#202b3b"></a-box>
+
+    <a-box position="8.75 2 15" width="12.5" height="4" depth="0.5"
+      color="#202b3b"></a-box>
+
+    <a-box position="0 3.45 15" width="5" height="1.1" depth="0.5"
+      color="#202b3b"></a-box>
+
+    <!-- Gold wall trim -->
+    <a-box position="0 3.82 -14.7" width="29" height="0.12" depth="0.12"
+      color="#b78c4e"></a-box>
+
+    <a-box position="-14.7 3.82 0" width="0.12" height="0.12" depth="29"
+      color="#b78c4e"></a-box>
+
+    <a-box position="14.7 3.82 0" width="0.12" height="0.12" depth="29"
+      color="#b78c4e"></a-box>
+
+    <!-- Entrance pillars -->
+    <a-box position="-2.55 1.8 14.65" width="0.45" height="3.6" depth="0.65"
+      color="#b78c4e"></a-box>
+
+    <a-box position="2.55 1.8 14.65" width="0.45" height="3.6" depth="0.65"
+      color="#b78c4e"></a-box>
 
     <!-- Ceiling -->
     <a-plane position="0 4 0" rotation="90 0 0"
-      width="30" height="30" color="#202633"></a-plane>
+      width="30" height="30" color="#111927"></a-plane>
 
-    <!-- Lighting -->
-    <a-entity light="type: ambient; color: #b9c8ff; intensity: 0.55"></a-entity>
-    <a-entity light="type: directional; color: #fff1d0; intensity: 1.2"
-      position="-5 10 5"></a-entity>
-    <a-entity light="type: point; color: #b8a2ff; intensity: 1.5; distance: 20"
-      position="0 3 -5"></a-entity>
-    <a-entity light="type: point; color: #ffe0a0; intensity: 1.2; distance: 18"
-      position="0 3 8"></a-entity>
+    <!-- Ceiling lights -->
+    <a-box position="-7 3.92 0" width="3" height="0.08" depth="0.25"
+      color="#e5c58e" emissive="#d6aa62" emissiveIntensity="0.5"></a-box>
 
-    <!-- Museum display platforms -->
-    <a-cylinder position="-7 .35 -5" radius="1.5" height=".7"
-      color="#414b5d"></a-cylinder>
-    <a-cylinder position="7 .35 -5" radius="1.5" height=".7"
-      color="#414b5d"></a-cylinder>
-    <a-cylinder position="0 .35 -10" radius="1.5" height=".7"
-      color="#414b5d"></a-cylinder>
+    <a-box position="7 3.92 0" width="3" height="0.08" depth="0.25"
+      color="#e5c58e" emissive="#d6aa62" emissiveIntensity="0.5"></a-box>
 
-    <!-- Treasure displays -->
-    <a-box position="-7 1.4 -5" width="1.1" height="1.1" depth="1.1"
-      color="#d6a844" metalness=".8" roughness=".2"></a-box>
-    <a-sphere position="7 1.45 -5" radius=".65"
-      color="#28b8d0" metalness=".7" roughness=".2"></a-sphere>
-    <a-octahedron position="0 1.5 -10" radius=".9"
-      color="#bd65ff" metalness=".65" roughness=".2"></a-octahedron>
+    <a-box position="0 3.92 -8" width="3" height="0.08" depth="0.25"
+      color="#e5c58e" emissive="#d6aa62" emissiveIntensity="0.5"></a-box>
 
-    <!-- Display glass -->
-    <a-cylinder position="-7 1.5 -5" radius="1.25" height="2.3"
-      color="#9bdcff" opacity=".12" transparent="true"
-      side="double"></a-cylinder>
-    <a-cylinder position="7 1.5 -5" radius="1.25" height="2.3"
-      color="#9bdcff" opacity=".12" transparent="true"
-      side="double"></a-cylinder>
-    <a-cylinder position="0 1.5 -10" radius="1.25" height="2.3"
-      color="#9bdcff" opacity=".12" transparent="true"
-      side="double"></a-cylinder>
+    <!-- Museum columns -->
+    <a-cylinder position="-11 2 -9" radius="0.48" height="4"
+      color="#35445a"></a-cylinder>
+    <a-cylinder position="11 2 -9" radius="0.48" height="4"
+      color="#35445a"></a-cylinder>
+    <a-cylinder position="-11 2 5" radius="0.48" height="4"
+      color="#35445a"></a-cylinder>
+    <a-cylinder position="11 2 5" radius="0.48" height="4"
+      color="#35445a"></a-cylinder>
 
-    <!-- Player -->
-    <a-entity id="player"
-      position="0 0 11"
-      wasd-controls="acceleration: 18"
-      museum-boundary>
-      <a-camera position="0 1.6 0"
-        look-controls="pointerLockEnabled: false">
-      </a-camera>
+    <!-- Museum title -->
+    <a-text
+      value="NIGHT WATCH EXHIBIT HALL"
+      position="0 3.2 -14.68"
+      align="center"
+      width="10"
+      color="#e9bd70">
+    </a-text>
+
+    <!-- Display case 1 -->
+    <a-entity position="-7 0 -5">
+      <a-cylinder position="0 0.28 0" radius="1.25" height="0.56"
+        color="#39475a"></a-cylinder>
+      <a-cylinder position="0 0.58 0" radius="1.05" height="0.08"
+        color="#bd985e"></a-cylinder>
+      <a-torus position="0 0.64 0" rotation="90 0 0"
+        radius="1.05" radius-tubular="0.035"
+        color="#e3bc75"></a-torus>
+      <a-cylinder position="0 1.55 0" radius="1.02" height="1.8"
+        open-ended="true"
+        material="color: #93d9ff; opacity: 0.12; transparent: true; side: double">
+      </a-cylinder>
+      <a-entity class="artifact" position="0 1.8 0">
+        <a-octahedron radius="0.65"
+          color="#ffc75e"
+          material="metalness: 0.8; roughness: 0.18; emissive: #8b5b12; emissiveIntensity: 0.5">
+        </a-octahedron>
+      </a-entity>
+      <a-light type="point" position="0 2.5 0"
+        color="#ffc75e" intensity="0.8" distance="5"></a-light>
     </a-entity>
 
+    <!-- Display case 2 -->
+    <a-entity position="7 0 -5">
+      <a-cylinder position="0 0.28 0" radius="1.25" height="0.56"
+        color="#39475a"></a-cylinder>
+      <a-cylinder position="0 0.58 0" radius="1.05" height="0.08"
+        color="#bd985e"></a-cylinder>
+      <a-torus position="0 0.64 0" rotation="90 0 0"
+        radius="1.05" radius-tubular="0.035"
+        color="#e3bc75"></a-torus>
+      <a-cylinder position="0 1.55 0" radius="1.02" height="1.8"
+        open-ended="true"
+        material="color: #93d9ff; opacity: 0.12; transparent: true; side: double">
+      </a-cylinder>
+      <a-entity class="artifact" position="0 1.8 0">
+        <a-sphere radius="0.58"
+          color="#36d8e6"
+          material="metalness: 0.75; roughness: 0.15; emissive: #087a91; emissiveIntensity: 0.55">
+        </a-sphere>
+        <a-torus rotation="90 0 0"
+          radius="0.82" radius-tubular="0.035"
+          color="#b1faff"></a-torus>
+      </a-entity>
+      <a-light type="point" position="0 2.5 0"
+        color="#36d8e6" intensity="0.8" distance="5"></a-light>
+    </a-entity>
+
+    <!-- Display case 3 -->
+    <a-entity position="0 0 -10">
+      <a-cylinder position="0 0.28 0" radius="1.25" height="0.56"
+        color="#39475a"></a-cylinder>
+      <a-cylinder position="0 0.58 0" radius="1.05" height="0.08"
+        color="#bd985e"></a-cylinder>
+      <a-torus position="0 0.64 0" rotation="90 0 0"
+        radius="1.05" radius-tubular="0.035"
+        color="#e3bc75"></a-torus>
+      <a-cylinder position="0 1.55 0" radius="1.02" height="1.8"
+        open-ended="true"
+        material="color: #93d9ff; opacity: 0.12; transparent: true; side: double">
+      </a-cylinder>
+      <a-entity class="artifact" position="0 1.8 0">
+        <a-dodecahedron radius="0.68"
+          color="#b77aff"
+          material="metalness: 0.75; roughness: 0.18; emissive: #6426a8; emissiveIntensity: 0.6">
+        </a-dodecahedron>
+      </a-entity>
+      <a-light type="point" position="0 2.5 0"
+        color="#b77aff" intensity="0.9" distance="5"></a-light>
+    </a-entity>
+
+    <!-- Entrance extraction marker -->
+    <a-torus
+      position="0 0.08 12"
+      rotation="90 0 0"
+      radius="1.25"
+      radius-tubular="0.055"
+      color="#5de3a5"
+      material="emissive: #168f64; emissiveIntensity: 0.7">
+    </a-torus>
+
+    <a-text
+      value="EXTRACTION"
+      position="0 0.25 12"
+      rotation="-90 0 0"
+      align="center"
+      width="3"
+      color="#70ffc0">
+    </a-text>
+
+    <!-- Player camera: boundary is attached to the moving camera -->
+    <a-camera
+      id="camera"
+      position="0 1.6 11"
+      wasd-controls="acceleration: 55; fly: false"
+      look-controls="pointerLockEnabled: false"
+      museum-boundary>
+    </a-camera>
+
   </a-scene>
+
+  <script>
+    const scene = document.querySelector('a-scene');
+    const camera = document.querySelector('#camera');
+    const hud = document.querySelector('#hud');
+    const startScreen = document.querySelector('#start-screen');
+    const startButton = document.querySelector('#start-button');
+    const collectedText = document.querySelector('#collected');
+    const timerText = document.querySelector('#timer');
+    const objectiveText = document.querySelector('#objective');
+    const toast = document.querySelector('#toast');
+
+    let artifacts = [];
+    let collected = 0;
+    let active = false;
+    let startTime = 0;
+    const roundLength = 180;
+
+    function showToast(message) {
+      toast.textContent = message;
+      clearTimeout(showToast.timeout);
+      showToast.timeout = setTimeout(() => {
+        toast.textContent = '';
+      }, 2200);
+    }
+
+    function updateHUD() {
+      collectedText.textContent = collected;
+      objectiveText.textContent =
+        collected < 3
+          ? 'Find the three treasures.'
+          : 'Return to the glowing entrance!';
+    }
+
+    function finishGame(success) {
+      active = false;
+      hud.style.display = 'none';
+
+      document.querySelector('#panel h1').textContent =
+        success ? 'HEIST COMPLETE!' : 'TIME RAN OUT';
+
+      document.querySelector('#intro').textContent =
+        success
+          ? 'You collected all three treasures and made it back to the entrance!'
+          : 'The timer reached zero. Try the heist again!';
+
+      startButton.textContent = 'PLAY AGAIN';
+      startScreen.classList.remove('hidden');
+    }
+
+    function startGame() {
+      collected = 0;
+      active = true;
+      startTime = Date.now();
+
+      artifacts.forEach(item => {
+        item.setAttribute('visible', true);
+      });
+
+      camera.object3D.position.set(0, 1.6, 11);
+
+      updateHUD();
+      timerText.textContent = '3:00';
+      hud.style.display = 'block';
+      startScreen.classList.add('hidden');
+
+      showToast('Heist started. Find the three treasures!');
+
+      if (scene.canvas) {
+        scene.canvas.focus();
+      }
+    }
+
+    function updateTimer() {
+      if (!active) return;
+
+      const elapsed = (Date.now() - startTime) / 1000;
+      const remaining = Math.max(0, roundLength - elapsed);
+
+      const minutes = Math.floor(remaining / 60);
+      const seconds = Math.floor(remaining % 60);
+
+      timerText.textContent =
+        minutes + ':' + String(seconds).padStart(2, '0');
+
+      if (remaining <= 0) {
+        finishGame(false);
+        return;
+      }
+
+      // After collecting everything, check whether the player
+      // has returned to the entrance.
+      if (collected === 3) {
+        const p = camera.object3D.position;
+        const distance = Math.hypot(p.x, p.z - 12);
+
+        if (distance < 1.7) {
+          finishGame(true);
+        }
+      }
+    }
+
+    function collectNearestArtifact() {
+      if (!active) return;
+
+      const player = camera.object3D.position;
+      let nearest = null;
+      let nearestDistance = Infinity;
+
+      artifacts.forEach(item => {
+        if (!item.object3D.visible) return;
+
+        const p = item.object3D.position;
+        const distance = Math.hypot(
+          player.x - p.x,
+          player.z - p.z
+        );
+
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearest = item;
+        }
+      });
+
+      if (nearest && nearestDistance < 2.8) {
+        nearest.setAttribute('visible', false);
+        collected++;
+        updateHUD();
+
+        if (collected === 3) {
+          showToast('All treasures collected! Return to the entrance!');
+        } else {
+          showToast('Treasure collected!');
+        }
+      } else {
+        showToast('Get closer to a treasure first!');
+      }
+    }
+
+    startButton.addEventListener('click', startGame);
+
+    window.addEventListener('keydown', event => {
+      if (event.key.toLowerCase() === 'e' && !event.repeat) {
+        collectNearestArtifact();
+      }
+    });
+
+    function initializeGame() {
+      artifacts = Array.from(
+        document.querySelectorAll('.artifact')
+      );
+
+      setInterval(updateTimer, 200);
+    }
+
+    if (scene.hasLoaded) {
+      initializeGame();
+    } else {
+      scene.addEventListener('loaded', initializeGame);
+    }
+  </script>
+
 </body>
 </html>
