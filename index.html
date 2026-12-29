@@ -4,7 +4,77 @@
 <head>
   <title>Night Watch VR</title>
   <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+
+  <script>
+    AFRAME.registerComponent('arm-swing', {
+      init: function () {
+        this.previous = {};
+        this.wasContact = {};
+      },
+
+      tick: function () {
+        const sides = ['left', 'right'];
+        let moveX = 0;
+        let moveZ = 0;
+
+        sides.forEach(side => {
+          const inputs = [
+            document.querySelector('#' + side + 'Controller'),
+            document.querySelector('#' + side + 'Hand')
+          ];
+
+          let best = null;
+
+          inputs.forEach(input => {
+            if (!input) return;
+
+            const p = input.object3D.position;
+            const key = side + input.id;
+
+            // Hands must be near the virtual floor.
+            const touching = p.y > 0.02 && p.y < 1.05;
+
+            if (!touching || Math.abs(p.x) > 1.5 ||
+                Math.abs(p.z) > 1.5) {
+              this.wasContact[key] = false;
+              return;
+            }
+
+            if (this.wasContact[key] && this.previous[key]) {
+              const dx = p.x - this.previous[key].x;
+              const dz = p.z - this.previous[key].z;
+
+              const distance = Math.sqrt(dx * dx + dz * dz);
+
+              if (distance > 0.003 &&
+                  (!best || distance > best.distance)) {
+                best = { dx, dz, distance };
+              }
+            }
+
+            this.previous[key] = p.clone();
+            this.wasContact[key] = true;
+          });
+
+          // Each arm independently pushes the player.
+          if (best) {
+            moveX -= Math.max(-0.08, Math.min(0.08, best.dx)) * 2;
+            moveZ -= Math.max(-0.08, Math.min(0.08, best.dz)) * 2;
+          }
+        });
+
+        const position = this.el.object3D.position;
+
+        position.x = Math.max(-3.2,
+          Math.min(3.2, position.x + moveX));
+
+        position.z = Math.max(-3.2,
+          Math.min(3.2, position.z + moveZ));
+      }
+    });
+  </script>
 </head>
+
 <body>
 
 <a-scene
@@ -15,8 +85,8 @@
   <a-plane
     position="0 0 0"
     rotation="-90 0 0"
-    width="12"
-    height="12"
+    width="8"
+    height="8"
     color="#34445a">
   </a-plane>
 
@@ -39,25 +109,43 @@
     width="0.7" height="0.7" depth="0.7">
   </a-box>
 
-  <!-- Player camera -->
-  <a-entity position="0 0 0">
+  <!-- Player and movement -->
+  <a-entity id="player" arm-swing>
+
     <a-camera position="0 1.6 0"></a-camera>
+
+    <!-- Controllers -->
+    <a-entity id="leftController"
+      meta-touch-controls="hand: left">
+    </a-entity>
+
+    <a-entity id="rightController"
+      meta-touch-controls="hand: right">
+    </a-entity>
+
+    <!-- Tracked hands -->
+    <a-entity id="leftHand"
+      hand-tracking-controls="hand: left">
+    </a-entity>
+
+    <a-entity id="rightHand"
+      hand-tracking-controls="hand: right">
+    </a-entity>
+
   </a-entity>
 
-  <!-- Left and right Quest controllers -->
-  <a-entity meta-touch-controls="hand: left"></a-entity>
-  <a-entity meta-touch-controls="hand: right"></a-entity>
-
-  <!-- Left and right tracked hands -->
-  <a-entity hand-tracking-controls="hand: left"></a-entity>
-  <a-entity hand-tracking-controls="hand: right"></a-entity>
-
-  <!-- Museum sign -->
   <a-text
     value="NIGHT WATCH"
     position="-1.5 2.5 -3"
     color="#70baff"
     width="5">
+  </a-text>
+
+  <a-text
+    value="Move your hands near the floor to push!"
+    position="-2 2.1 -3"
+    color="#ffffff"
+    width="4">
   </a-text>
 
 </a-scene>
